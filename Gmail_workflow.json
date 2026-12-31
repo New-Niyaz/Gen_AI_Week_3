@@ -1,0 +1,154 @@
+{
+  "name": "Gmail_workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4d3960aa-300e-4aae-8320-917af885592a",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Same order as the pinned list in the trigger node\nconst names = ['Sales_Orders', 'Team_Tasks', 'Student_Followups'];\n\n// A new tab starts when row_number drops back\nconst groups = [];\nlet last = Infinity;\nfor (const { json } of $input.all()) {\n  if (json.row_number <= last) groups.push([]);\n  groups[groups.length - 1].push(json);\n  last = json.row_number;\n}\n\n// Stop rather than send wrongly labelled tables (e.g. an empty tab)\nif (groups.length !== names.length) {\n  throw new Error(`Expected ${names.length} tabs but found ${groups.length}`);\n}\n\nconst esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\n\nconst html = groups.map((rows, i) => {\n  const headers = Object.keys(rows[0]).filter(h => h !== 'row_number');\n  const head = headers.map(h => `<th>${esc(h)}</th>`).join('');\n  const body = rows.map(r =>\n    `<tr>${headers.map(h => `<td>${esc(r[h])}</td>`).join('')}</tr>`\n  ).join('');\n  return `<h3>${esc(names[i])}</h3><table border=\"1\" cellpadding=\"6\"><tr>${head}</tr>${body}</table>`;\n}).join('');\n\nreturn [{ json: { html } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "7bcdc979-5801-410d-a3fc-22b6131fc338",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "gameflixtn@gmail.com",
+        "subject": "Sales & Team Report",
+        "message": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        0
+      ],
+      "id": "94a13634-2674-4c91-a6d2-34a7e78b9166",
+      "name": "Send a message",
+      "webhookId": "bf90455b-e437-4bfe-8be5-093721683c15",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "4mrtl4oIF8WavH0a",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1b4VwhA10bEPreH1GSSl0QarT3qMyNXt9S8o0CQkGL44/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{$json.sheet }}",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "60763b29-a5a2-48c7-963d-99a33d3516db",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6jfSrgzwKuBWnv8e",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "When clicking ‘Execute workflow’": [
+      {
+        "json": {
+          "sheet": "Sales_Orders"
+        }
+      },
+      {
+        "json": {
+          "sheet": "Team_Tasks"
+        }
+      },
+      {
+        "json": {
+          "sheet": "Student_Followups"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "f6ae684d-c636-4a0c-94d4-01487a579edb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "1bbf08621555cc1c37c6797635e958c2e473dd11bdd286e389d45d51ce391f9c"
+  },
+  "nodeGroups": [],
+  "id": "9xdjpZC046VlpY5X",
+  "tags": []
+}
